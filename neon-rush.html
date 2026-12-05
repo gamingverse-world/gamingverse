@@ -11,7 +11,6 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
-      touch-action: none;
     }
 
     body {
@@ -24,6 +23,7 @@
       justify-content: space-between;
       min-height: 100dvh;
       overflow: hidden;
+      touch-action: manipulation;
     }
 
     /* Top Navigation & Stats Bar */
@@ -37,7 +37,7 @@
       background: rgba(10, 12, 28, 0.95);
       border-bottom: 2px solid #00f3ff;
       box-shadow: 0 0 18px rgba(0, 243, 255, 0.35);
-      z-index: 10;
+      z-index: 30;
     }
 
     .back-btn {
@@ -136,14 +136,14 @@
       border-radius: 12px;
       box-shadow: 0 0 28px rgba(0, 243, 255, 0.25);
       display: block;
+      touch-action: none;
     }
 
-    /* Overlays (Start, Pause, Level Clear, Victory) */
+    /* Overlays (Start, Pause, Victory) */
     .overlay {
       position: absolute;
       inset: 8px 12px;
-      background: rgba(5, 6, 18, 0.92);
-      backdrop-filter: blur(4px);
+      background: rgba(5, 6, 18, 0.94);
       border-radius: 12px;
       border: 2px solid #ff00ea;
       display: flex;
@@ -152,7 +152,8 @@
       justify-content: center;
       text-align: center;
       padding: 20px;
-      z-index: 20;
+      z-index: 25;
+      touch-action: manipulation;
     }
 
     .hidden {
@@ -160,7 +161,7 @@
     }
 
     .neon-title {
-      font-size: 38px;
+      font-size: 36px;
       font-weight: 900;
       letter-spacing: 3px;
       color: #00f3ff;
@@ -195,12 +196,15 @@
       color: #050510;
       border: none;
       border-radius: 10px;
-      padding: 14px 36px;
+      padding: 16px 38px;
       font-size: 18px;
       font-weight: 900;
       letter-spacing: 1.5px;
       cursor: pointer;
       box-shadow: 0 0 22px rgba(0, 243, 255, 0.6);
+      touch-action: manipulation;
+      position: relative;
+      z-index: 30;
     }
 
     .neon-btn:active {
@@ -231,6 +235,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      touch-action: none;
     }
 
     #btn-jump.active {
@@ -248,7 +253,7 @@
       <span id="hud-attempt">ATTEMPT 1</span>
       <span id="hud-score">SCORE: 0</span>
     </div>
-    <button id="pause-btn">⏸</button>
+    <button id="pause-btn" type="button">⏸</button>
   </header>
 
   <div id="progress-container">
@@ -268,14 +273,14 @@
       <div class="stats-box">
         <div style="color:#ffe600;">🏆 BEST SCORE: <span id="best-score-start">0</span></div>
       </div>
-      <button class="neon-btn" id="start-btn">▶ PLAY DASH</button>
+      <button class="neon-btn" id="start-btn" type="button">▶ PLAY DASH</button>
     </div>
 
     <!-- Pause Screen -->
     <div id="pause-screen" class="overlay hidden">
       <div class="neon-title" style="color:#ffe600;">PAUSED</div>
       <p>Catch your breath before the next spike jump!</p>
-      <button class="neon-btn" id="resume-btn">RESUME</button>
+      <button class="neon-btn" id="resume-btn" type="button">RESUME</button>
     </div>
 
     <!-- Victory Screen -->
@@ -287,12 +292,12 @@
         <div style="color:#ffe600;">🏆 BEST SCORE: <span id="best-score-end">0</span></div>
         <div style="color:#ff00ea;">TOTAL ATTEMPTS: <span id="total-attempts">1</span></div>
       </div>
-      <button class="neon-btn" id="restart-btn">PLAY AGAIN</button>
+      <button class="neon-btn" id="restart-btn" type="button">PLAY AGAIN</button>
     </div>
   </div>
 
   <div id="controls">
-    <button id="btn-jump">TAP OR HOLD TO JUMP ▲</button>
+    <button id="btn-jump" type="button">TAP OR HOLD TO JUMP ▲</button>
   </div>
 
   <script>
@@ -316,7 +321,7 @@
     const jumpBtn = document.getElementById('btn-jump');
 
     // Game State
-    let gameState = 'START'; // START, PLAYING, PAUSED, CRASHING, VICTORY
+    let gameState = 'START';
     let currentStage = 1;
     const totalStages = 5;
     let attempt = 1;
@@ -347,9 +352,7 @@
     };
 
     // 5 Geometry-Dash Style Stages
-    // Types: 'spike' (triangle), 'block' (landable cube platform), 'orb' (bonus star/coin), 'pad' (super bounce pad)
     const stages = [
-      // Stage 1: Cyber Pulse (Cyan)
       {
         name: 'CYBER PULSE',
         color: '#00f3ff',
@@ -372,7 +375,6 @@
 { type: 'orb', x: 2950, y: GROUND_Y - 50 }
 ]
 },
-// Stage 2: Neon Velocity (Neon Green)
 {
 name: 'NEON VELOCITY',
 color: '#39ff14',
@@ -399,7 +401,6 @@ objects: [
 { type: 'orb', x: 3240, y: GROUND_Y - 180 }
 ]
 },
-// Stage 3: Solar Flare (Electric Yellow)
 {
 name: 'SOLAR FLARE',
 color: '#ffe600',
@@ -428,7 +429,6 @@ objects: [
 { type: 'spike', x: 3686, y: GROUND_Y }
 ]
 },
-// Stage 4: Hyperdrive (Neon Orange)
 {
 name: 'HYPERDRIVE',
 color: '#ff5e00',
@@ -459,7 +459,6 @@ objects: [
 { type: 'spike', x: 3892, y: GROUND_Y }
 ]
 },
-// Stage 5: Omega Core (Hot Magenta)
 {
 name: 'OMEGA CORE',
 color: '#ff00ea',
@@ -574,6 +573,7 @@ currentStage = 1;
 attempt = 1;
 score = 0;
 particles = [];
+jumpHeld = false;
 loadStage(currentStage, false);
 startScreen.classList.add('hidden');
 victoryScreen.classList.add('hidden');
@@ -582,7 +582,6 @@ gameState = 'PLAYING';
 }
 
 function update() {
-// Update Particles always
 for (let i = particles.length - 1; i >= 0; i--) {
 const p = particles[i];
 p.x += p.vx;
@@ -609,27 +608,22 @@ const spd = activeStage.speed;
 distanceTravelled += spd;
 bgGridX = (bgGridX + spd * 0.45) % 50;
 
-// Auto-Jump while holding button/screen on ground
 if (jumpHeld && player.grounded) {
 player.vy = player.jumpForce;
 player.grounded = false;
 spawnExplosion(player.x + 8, player.y + player.size, activeStage.color, 6);
 }
 
-// Gravity & Vertical Movement
 player.vy += player.gravity;
 player.y += player.vy;
 
-// Cube Rotation in Air (Geometry Dash signature spin)
 if (!player.grounded) {
 player.rotation += 0.135;
 } else {
-// Snap cleanly to nearest 90 degrees when grounded
 const snap = Math.round(player.rotation / (Math.PI / 2)) * (Math.PI / 2);
 player.rotation += (snap - player.rotation) * 0.35;
 }
 
-// Ground Collision
 player.grounded = false;
 if (player.y + player.size >= GROUND_Y) {
 player.y = GROUND_Y - player.size;
@@ -637,16 +631,13 @@ player.vy = 0;
 player.grounded = true;
 }
 
-// Trail Effect
 trail.push({ x: player.x, y: player.y, rot: player.rotation });
 if (trail.length > 9) trail.shift();
 
-// Move & Check Stage Objects
 for (const obj of activeStage.objects) {
 obj.x -= spd;
 
 if (obj.type === 'spike') {
-// Forgiving hitbox inside triangle
 const sx = obj.x + 9;
 const sy = obj.y - 24;
 const sw = 18;
@@ -673,20 +664,17 @@ player.x < bx + bw - 2 &&
 player.y + player.size > by &&
 player.y < by + bh
 ) {
-// Landing cleanly on top of block
 const prevBottom = player.y + player.size - player.vy;
 if (prevBottom <= by + 16 && player.vy >= 0) {
 player.y = by - player.size;
 player.vy = 0;
 player.grounded = true;
 } else {
-// Crashed into front wall of block
 crashPlayer();
 return;
 }
 }
 } else if (obj.type === 'pad') {
-// Super Bounce Pad
 if (
 player.x + player.size > obj.x &&
 player.x < obj.x + 36 &&
@@ -709,7 +697,6 @@ spawnExplosion(obj.x, obj.y, '#ffe600', 14);
 }
 }
 
-// Check Stage Finish Portal
 if (distanceTravelled >= activeStage.length) {
 score += 300;
 saveBestScore();
@@ -743,7 +730,6 @@ ctx.clearRect(0, 0, canvas.width, canvas.height);
 const themeColor = activeStage ? activeStage.color : '#00f3ff';
 const accentColor = activeStage ? activeStage.accent : '#ff00ea';
 
-// Scrolling Neon Perspective Grid
 ctx.strokeStyle = 'rgba(0, 243, 255, 0.08)';
 ctx.lineWidth = 1;
 for (let x = -bgGridX; x < canvas.width; x += 50) {
@@ -759,5 +745,193 @@ ctx.lineTo(canvas.width, y);
 ctx.stroke();
 }
 
-// Neon Floor & Glow Line
+ctx.fillStyle = '#0c0e24';
+ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+
+ctx.shadowBlur = 16;
+ctx.shadowColor = themeColor;
+ctx.strokeStyle = themeColor;
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(0, GROUND_Y);
+ctx.lineTo(canvas.width, GROUND_Y);
+ctx.stroke();
+
+ctx.shadowBlur = 0;
+ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+for (let x = -bgGridX * 2; x < canvas.width; x += 50) {
+ctx.beginPath();
+ctx.moveTo(x, GROUND_Y);
+ctx.lineTo(x - 20, canvas.height);
+ctx.stroke();
+}
+
+if (activeStage) {
+const portalX = player.x + (activeStage.length - distanceTravelled);
+if (portalX < canvas.width + 60) {
+ctx.shadowBlur = 24;
+ctx.shadowColor = '#39ff14';
+ctx.strokeStyle = '#39ff14';
+ctx.lineWidth = 5;
+ctx.strokeRect(portalX, GROUND_Y - 130, 34, 130);
+ctx.fillStyle = 'rgba(57, 255, 20, 0.25)';
+ctx.fillRect(portalX, GROUND_Y - 130, 34, 130);
+}
+
+for (const obj of activeStage.objects) {
+if (obj.x < -160 || obj.x > canvas.width + 100) continue;
+
+if (obj.type === 'spike') {
+ctx.shadowBlur = 14;
+ctx.shadowColor = '#ff0055';
+ctx.fillStyle = '#070816';
+ctx.strokeStyle = '#ff0055';
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(obj.x, obj.y);
+ctx.lineTo(obj.x + 18, obj.y - 34);
+ctx.lineTo(obj.x + 36, obj.y);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+} else if (obj.type === 'block') {
+ctx.shadowBlur = 14;
+ctx.shadowColor = themeColor;
+ctx.fillStyle = '#0b0d22';
+ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+ctx.strokeStyle = themeColor;
+ctx.lineWidth = 2.5;
+ctx.strokeRect(obj.x, obj.y, obj.w, obj.h);
+} else if (obj.type === 'pad') {
+ctx.shadowBlur = 16;
+ctx.shadowColor = '#ffe600';
+ctx.fillStyle = '#ffe600';
+ctx.fillRect(obj.x, obj.y - 8, 36, 8);
+} else if (obj.type === 'orb' && !obj.collected) {
+const pulse = Math.sin(Date.now() / 140) * 3;
+ctx.shadowBlur = 16;
+ctx.shadowColor = '#ffe600';
+ctx.fillStyle = '#ffe600';
+ctx.beginPath();
+ctx.arc(obj.x, obj.y, 10 + pulse, 0, Math.PI * 2);
+ctx.fill();
+ctx.strokeStyle = '#ffffff';
+ctx.lineWidth = 2;
+ctx.stroke();
+}
+}
+
+ctx.shadowBlur = 0;
+trail.forEach((t, i) => {
+const alpha = (i / trail.length) * 0.28;
+ctx.fillStyle = rgba(0, 243, 255, ${alpha});
+ctx.fillRect(t.x - (trail.length - i) * 3, t.y, player.size, player.size);
+});
+
+if (player.alive) {
+ctx.save();
+ctx.translate(player.x + player.size / 2, player.y + player.size / 2);
+ctx.rotate(player.rotation);
+
+ctx.shadowBlur = 18;
+ctx.shadowColor = themeColor;
+ctx.fillStyle = themeColor;
+ctx.fillRect(-player.size / 2, -player.size / 2, player.size, player.size);
+
+ctx.fillStyle = '#070816';
+ctx.fillRect(-player.size / 2 + 5, -player.size / 2 + 5, player.size - 10, player.size - 10);
+
+ctx.fillStyle = accentColor;
+ctx.fillRect(-6, -6, 12, 12);
+
+ctx.restore();
+}
+}
+
+for (const p of particles) {
+ctx.shadowBlur = 10;
+ctx.shadowColor = p.color;
+ctx.fillStyle = p.color;
+ctx.fillRect(p.x, p.y, p.size, p.size);
+}
+
+ctx.restore();
+}
+
+function loop() {
+update();
+draw();
+requestAnimationFrame(loop);
+}
+
+// Touch & Hold Controls
+function pressJump(e) {
+if (e && e.cancelable) e.preventDefault();
+if (gameState === 'PLAYING') {
+jumpHeld = true;
+jumpBtn.classList.add('active');
+}
+}
+function releaseJump(e) {
+if (e && e.cancelable) e.preventDefault();
+jumpHeld = false;
+jumpBtn.classList.remove('active');
+}
+
+[jumpBtn, canvas].forEach(el => {
+el.addEventListener('touchstart', pressJump, { passive: false });
+el.addEventListener('touchend', releaseJump, { passive: false });
+el.addEventListener('touchcancel', releaseJump, { passive: false });
+el.addEventListener('mousedown', pressJump);
+});
+window.addEventListener('mouseup', releaseJump);
+
+// Keyboard Support
+window.addEventListener('keydown', (e) => {
+if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+jumpHeld = true;
+}
+});
+window.addEventListener('keyup', (e) => {
+if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+jumpHeld = false;
+}
+});
+
+// Reliable Mobile Tap + Click Binding for Menu Buttons
+function bindActionButton(id, action) {
+const btn = document.getElementById(id);
+let triggered = false;
+const run = (e) => {
+if (e) e.preventDefault();
+if (triggered) return;
+triggered = true;
+action();
+setTimeout(() => { triggered = false; }, 300);
+};
+btn.addEventListener('touchend', run, { passive: false });
+btn.addEventListener('click', run);
+}
+
+bindActionButton('start-btn', startNewRun);
+bindActionButton('restart-btn', startNewRun);
+
+bindActionButton('pause-btn', () => {
+if (gameState === 'PLAYING') {
+gameState = 'PAUSED';
+pauseScreen.classList.remove('hidden');
+} else if (gameState === 'PAUSED') {
+gameState = 'PLAYING';
+pauseScreen.classList.add('hidden');
+}
+});
+
+bindActionButton('resume-btn', () => {
+gameState = 'PLAYING';
+pauseScreen.classList.add('hidden');
+});
+
+loop();
+
+
 
