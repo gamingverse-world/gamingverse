@@ -1,0 +1,370 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="GamingVerse - gaming tools, mini-games and guides.">
+<title>GamingVerse | Play. Explore. Level Up.</title>
+
+<style>
+:root {
+  --bg: #101827;
+  --panel: #192438;
+  --text: #f1f5f9;
+  --muted: #9baac0;
+  --blue: #60a5fa;
+  --border: #2b3b52;
+}
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, Arial, sans-serif;
+  line-height: 1.6;
+}
+
+header {
+  padding: 16px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  font-size: 23px;
+  font-weight: 800;
+  color: var(--blue);
+}
+
+nav { display: flex; gap: 17px; flex-wrap: wrap; }
+
+nav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+nav a:hover { color: var(--blue); }
+
+main { width: 90%; max-width: 1050px; margin: auto; }
+
+.hero {
+  padding: 65px 0 45px;
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: clamp(34px, 7vw, 55px);
+  line-height: 1.15;
+  margin: 10px 0;
+}
+
+.hero p { color: var(--muted); }
+
+.highlight { color: var(--blue); }
+
+.button {
+  display: inline-block;
+  background: var(--blue);
+  color: #101827;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  margin: 5px;
+}
+
+.button:hover { opacity: .85; }
+
+section { padding: 30px 0; }
+
+.section-title { margin-bottom: 18px; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: var(--panel);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.card h3 { margin-top: 0; }
+.card p { color: var(--muted); }
+
+input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: white;
+  margin: 8px 0;
+}
+
+.result {
+  color: var(--blue);
+  overflow-wrap: anywhere;
+  font-weight: bold;
+}
+
+.game-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  max-width: 240px;
+  margin: 15px auto;
+}
+
+.cell {
+  height: 70px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: white;
+  font-size: 27px;
+  cursor: pointer;
+}
+
+.cell:disabled { cursor: default; }
+
+.status {
+  text-align: center;
+  color: var(--blue);
+  font-weight: bold;
+}
+
+footer {
+  border-top: 1px solid var(--border);
+  margin-top: 40px;
+  padding: 25px;
+  text-align: center;
+  color: var(--muted);
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">🎮 GamingVerse</div>
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#tools">Tools</a>
+    <a href="#games">Games</a>
+    <a href="#guides">Guides</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="hero" id="home">
+  <p class="highlight">WELCOME TO GAMINGVERSE</p>
+  <h1>Play. Explore.<br><span class="highlight">Level Up.</span></h1>
+  <p>Your destination for gaming tools, mini-games and useful guides.</p>
+  <a class="button" href="#games">Explore Games</a>
+  <a class="button" href="#tools">Explore Tools</a>
+</section>
+
+<section id="tools">
+  <h2 class="section-title">🛠 Gaming Tools</h2>
+  <div class="grid">
+
+    <div class="card">
+      <h3>Username Generator</h3>
+      <p>Generate a unique gaming username.</p>
+      <button class="button" onclick="generateName()">Generate</button>
+      <p class="result" id="username">Your name appears here</p>
+    </div>
+
+    <div class="card">
+      <h3>Random Challenge</h3>
+      <p>Get a fun gaming challenge.</p>
+      <button class="button" onclick="generateChallenge()">Surprise Me</button>
+      <p class="result" id="challenge">Your challenge appears here</p>
+    </div>
+
+  </div>
+</section>
+
+<section id="games">
+  <h2 class="section-title">🕹 Mini Games</h2>
+
+  <div class="card">
+    <h3>Tic-Tac-Toe</h3>
+    <p>Play locally against another player.</p>
+
+    <div class="game-board" id="board">
+      <button class="cell" onclick="move(0)"></button>
+      <button class="cell" onclick="move(1)"></button>
+      <button class="cell" onclick="move(2)"></button>
+      <button class="cell" onclick="move(3)"></button>
+      <button class="cell" onclick="move(4)"></button>
+      <button class="cell" onclick="move(5)"></button>
+      <button class="cell" onclick="move(6)"></button>
+      <button class="cell" onclick="move(7)"></button>
+      <button class="cell" onclick="move(8)"></button>
+    </div>
+
+    <p class="status" id="status">Player X's turn</p>
+    <button class="button" onclick="resetGame()">Restart Game</button>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>🏆 Local Scoreboard</h3>
+    <p>Player X wins: <span id="xWins">0</span></p>
+    <p>Player O wins: <span id="oWins">0</span></p>
+    <p>Draws: <span id="draws">0</span></p>
+    <p class="result">Scores saved on this device only.</p>
+  </div>
+</section>
+
+<section id="guides">
+  <h2 class="section-title">📚 Gaming Guides</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Beginner Gaming Guide</h3>
+      <p>Learn how to choose games and improve your skills.</p>
+    </div>
+    <div class="card">
+      <h3>Gaming Tips</h3>
+      <p>Discover useful strategies and gameplay techniques.</p>
+    </div>
+    <div class="card">
+      <h3>Gaming Setup</h3>
+      <p>Learn about gaming controls and equipment.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>© 2026 GamingVerse. Built for gamers.</p>
+  <p>Original mini-games and gaming resources.</p>
+</footer>
+
+<script>
+const words = ["Shadow","Pixel","Nova","Frost","Blaze",
+               "Storm","Phantom","Cyber","Echo","Rogue"];
+
+function generateName() {
+  const a = words[Math.floor(Math.random()*words.length)];
+  const b = words[Math.floor(Math.random()*words.length)];
+  const n = Math.floor(Math.random()*999);
+  document.getElementById("username").textContent =
+    a + b + n;
+}
+
+const challenges = [
+  "Play a round without using any hints.",
+  "Try a new game genre today.",
+  "Complete a level without restarting.",
+  "Play a puzzle game for 10 minutes.",
+  "Beat your previous score.",
+  "Learn one new game mechanic."
+];
+
+function generateChallenge() {
+  const c = challenges[Math.floor(Math.random()*challenges.length)];
+  document.getElementById("challenge").textContent = c;
+}
+
+let cells = Array(9).fill("");
+let player = "X";
+let active = true;
+let scores = {X:0, O:0, draws:0};
+
+const wins = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+function move(i) {
+  if (!active || cells[i]) return;
+
+  cells[i] = player;
+  render();
+
+  const won = wins.some(line =>
+    line.every(index => cells[index] === player)
+  );
+
+  if (won) {
+    scores[player]++;
+    document.getElementById("status").textContent =
+      "Player " + player + " wins!";
+    active = false;
+    saveScores();
+    return;
+  }
+
+  if (cells.every(Boolean)) {
+    scores.draws++;
+    document.getElementById("status").textContent = "It's a draw!";
+    active = false;
+    saveScores();
+    return;
+  }
+
+  player = player === "X" ? "O" : "X";
+  document.getElementById("status").textContent =
+    "Player " + player + "'s turn";
+}
+
+function render() {
+  document.querySelectorAll(".cell").forEach((cell, i) => {
+    cell.textContent = cells[i];
+    cell.disabled = Boolean(cells[i]) || !active;
+  });
+}
+
+function resetGame() {
+  cells = Array(9).fill("");
+  player = "X";
+  active = true;
+  document.getElementById("status").textContent = "Player X's turn";
+  render();
+}
+
+function saveScores() {
+  localStorage.setItem("gvScores", JSON.stringify(scores));
+  updateScores();
+}
+
+function updateScores() {
+  document.getElementById("xWins").textContent = scores.X;
+  document.getElementById("oWins").textContent = scores.O;
+  document.getElementById("draws").textContent = scores.draws;
+}
+
+try {
+  const saved = JSON.parse(localStorage.getItem("gvScores"));
+  if (saved &&
+      Number.isInteger(saved.X) && saved.X >= 0 &&
+      Number.isInteger(saved.O) && saved.O >= 0 &&
+      Number.isInteger(saved.draws) && saved.draws >= 0) {
+    scores = saved;
+  }
+} catch (e) {}
+
+updateScores();
+render();
+</script>
+
+</body>
+</html>
