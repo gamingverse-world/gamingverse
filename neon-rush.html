@@ -1,592 +1,763 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Neon Rush | GamingVerse</title>
-
-<style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  background: #080d1b;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 15px;
-}
-
-h1 {
-  color: #54b7ff;
-  margin: 12px;
-}
-
-p {
-  color: #aab9d0;
-  margin: 10px;
-}
-
-.game {
-  max-width: 950px;
-  margin: 20px auto;
-  background: #111b32;
-  padding: 12px;
-  border: 1px solid #29446e;
-  border-radius: 15px;
-}
-
-.stats {
-  display: flex;
-  justify-content: space-around;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px;
-  color: #70d9ff;
-  font-weight: bold;
-}
-
-canvas {
-  display: block;
-  width: 100%;
-  background: #101b39;
-  border: 2px solid #31568c;
-  border-radius: 9px;
-  touch-action: none;
-}
-
-.controls {
-  display: flex;
-  justify-content: center;
-  gap: 18px;
-  margin-top: 15px;
-}
-
-.control {
-  width: 85px;
-  height: 60px;
-  border: 1px solid #55aaff;
-  background: #1c3764;
-  color: white;
-  font-size: 24px;
-  border-radius: 12px;
-  touch-action: none;
-  user-select: none;
-}
-
-.control:active {
-  background: #347ed0;
-}
-
-.jump {
-  background: #693fc1;
-  border-color: #b58aff;
-}
-
-.action {
-  background: #2388ed;
-  color: white;
-  border: none;
-  border-radius: 9px;
-  padding: 12px 22px;
-  margin: 12px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-#message {
-  color: #79e5ba;
-  font-weight: bold;
-  min-height: 25px;
-}
-
-.back {
-  color: #70baff;
-  text-decoration: none;
-}
-</style>
-</head>
-
-<body>
-
-<a class="back" href="index.html">← GamingVerse Home</a>
-
-<h1>⚡ NEON RUSH</h1>
-<p>Run, jump, collect coins and survive!</p>
-
-<div class="game">
-
-  <div class="stats">
-    <span>⭐ Score: <b id="score">0</b></span>
-    <span>❤️ Lives: <b id="lives">3</b></span>
-    <span>🏆 Level: <b id="level">1</b>/5</span>
-    <span>👑 Best: <b id="best">0</b></span>
-  </div>
-
-  <canvas id="game" width="900" height="500"></canvas>
-
-  <div id="message">Press START to play!</div>
-
-  <button class="action" onclick="startGame()">START / RESTART</button>
-
-  <div class="controls">
-    <button class="control" id="left">◀</button>
-    <button class="control" id="right">▶</button>
-    <button class="control jump" id="jump">⬆ JUMP</button>
-  </div>
-
-</div>
-
-<p>Collect coins. Avoid enemies. Reach the glowing portal!</p>
-
-<script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
-
-const W = canvas.width;
-const H = canvas.height;
-
-let score = 0;
-let lives = 3;
-let level = 1;
-let best = Number(localStorage.getItem("neonBest") || 0);
-
-let running = false;
-let finished = false;
-let camera = 0;
-let frame = 0;
-
-const keys = {
-  left: false,
-  right: false,
-  jump: false
-};
-
-const player = {
-  x: 70,
-  y: 300,
-  w: 34,
-  h: 44,
-  vx: 0,
-  vy: 0,
-  speed: 4.5,
-  grounded: false
-};
-
-let platforms = [];
-let coins = [];
-let enemies = [];
-
-const worldWidth = 1900;
-
-function makeLevel() {
-  platforms = [
-    {x:0,y:440,w:1900,h:60},
-    {x:180,y:365,w:150,h:18},
-    {x:420,y:310,w:160,h:18},
-    {x:690,y:370,w:170,h:18},
-    {x:960,y:300,w:160,h:18},
-    {x:1210,y:355,w:180,h:18},
-    {x:1500,y:295,w:170,h:18}
-  ];
-
-  coins = [];
-
-  for(let i = 0; i < 18; i++) {
-    coins.push({
-      x: 180 + i * 95,
-      y: 260 + Math.sin(i * 1.5) * 65,
-      taken: false
-    });
-  }
-
-  enemies = [];
-
-  const count = level + 2;
-
-  for(let i = 0; i < count; i++) {
-    enemies.push({
-      x: 300 + i * 230,
-      y: 405,
-      start: 270 + i * 230,
-      end: 440 + i * 230,
-      speed: 1.2 + level * 0.3,
-      direction: 1,
-      w: 34,
-      h: 35
-    });
-  }
-
-  player.x = 70;
-  player.y = 350;
-  player.vx = 0;
-  player.vy = 0;
-  camera = 0;
-}
-
-function startGame() {
-  score = 0;
-  lives = 3;
-  level = 1;
-  frame = 0;
-  running = true;
-  finished = false;
-
-  makeLevel();
-  updateStats();
-
-  document.getElementById("message").textContent =
-    "Go! Collect coins and reach the portal!";
-
-  requestAnimationFrame(loop);
-}
-
-function updateStats() {
-  document.getElementById("score").textContent = score;
-  document.getElementById("lives").textContent = lives;
-  document.getElementById("level").textContent = level;
-  document.getElementById("best").textContent = best;
-}
-
-function loseLife() {
-  lives--;
-
-  if(lives <= 0) {
-    running = false;
-    finished = true;
-
-    document.getElementById("message").textContent =
-      "GAME OVER! Final score: " + score;
-
-    updateStats();
-    return;
-  }
-
-  player.x = Math.max(70, camera + 70);
-  player.y = 330;
-  player.vx = 0;
-  player.vy = 0;
-
-  document.getElementById("message").textContent =
-    "Careful! You lost a life.";
-}
-
-function nextLevel() {
-  if(level >= 5) {
-    running = false;
-    finished = true;
-
-    document.getElementById("message").textContent =
-      "🏆 YOU COMPLETED NEON RUSH! Score: " + score;
-
-    if(score > best) {
-      best = score;
-      localStorage.setItem("neonBest", best);
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neon Rush | GamingVerse</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
     }
 
-    updateStats();
-    return;
-  }
+    body {
+      background: #050510;
+      color: #ffffff;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
 
-  level++;
-  score += 100;
+    /* Top Navigation & Stats Bar */
+    header {
+      width: 100%;
+      max-width: 860px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(10, 12, 28, 0.95);
+      border-bottom: 2px solid #00f3ff;
+      box-shadow: 0 0 18px rgba(0, 243, 255, 0.35);
+      z-index: 10;
+    }
 
-  makeLevel();
+    .back-btn {
+      color: #00f3ff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 6px 10px;
+      border: 1.5px solid #00f3ff;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
 
-  document.getElementById("message").textContent =
-    "Level " + level + "! The challenge increases!";
+    .hud {
+      display: flex;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+    }
 
-  updateStats();
+    .hud span {
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    #hud-level { color: #ff00ea; }
+    #hud-attempt { color: #ffe600; }
+    #hud-score { color: #00f3ff; }
+
+    #pause-btn {
+      background: #141630;
+      color: #ffe600;
+      border: 1.5px solid #ffe600;
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* Level Progress Bar (Geometry Dash Style) */
+    #progress-container {
+      width: 100%;
+      max-width: 860px;
+      padding: 8px 14px 2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #progress-track {
+      flex: 1;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 243, 255, 0.4);
+    }
+
+    #progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #00f3ff, #ff00ea);
+      box-shadow: 0 0 12px #00f3ff;
+      transition: width 0.08s linear;
+    }
+
+    #progress-text {
+      font-size: 12px;
+      font-weight: 800;
+      color: #00f3ff;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    /* Game Arena */
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 860px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      max-height: 430px;
+      background: #070816;
+      border: 2px solid #00f3ff;
+      border-radius: 12px;
+      box-shadow: 0 0 28px rgba(0, 243, 255, 0.25);
+      display: block;
+    }
+
+    /* Overlays (Start, Pause, Level Clear, Victory) */
+    .overlay {
+      position: absolute;
+      inset: 8px 12px;
+      background: rgba(5, 6, 18, 0.92);
+      backdrop-filter: blur(4px);
+      border-radius: 12px;
+      border: 2px solid #ff00ea;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 20;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .neon-title {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #00f3ff;
+      text-shadow: 0 0 12px #00f3ff, 0 0 28px #ff00ea;
+      margin-bottom: 8px;
+    }
+
+    .overlay p {
+      color: #cbd5e1;
+      font-size: 14px;
+      max-width: 360px;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+
+    .stats-box {
+      background: rgba(0, 243, 255, 0.08);
+      border: 1.5px solid #00f3ff;
+      border-radius: 10px;
+      padding: 10px 24px;
+      margin-bottom: 18px;
+    }
+
+    .stats-box div {
+      font-size: 15px;
+      margin: 4px 0;
+      font-weight: 800;
+    }
+
+    .neon-btn {
+      background: linear-gradient(90deg, #00f3ff, #ff00ea);
+      color: #050510;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 36px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(0, 243, 255, 0.6);
+    }
+
+    .neon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Bottom Touch Action Bar */
+    #controls {
+      width: 100%;
+      max-width: 860px;
+      padding: 6px 14px 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    #btn-jump {
+      width: 100%;
+      height: 76px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(0, 243, 255, 0.22), rgba(255, 0, 234, 0.22));
+      border: 2px solid #00f3ff;
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 0 0 10px #00f3ff;
+      box-shadow: 0 0 20px rgba(0, 243, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #btn-jump.active {
+      background: linear-gradient(180deg, rgba(0, 243, 255, 0.55), rgba(255, 0, 234, 0.55));
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="index.html" class="back-btn">← HOME</a>
+    <div class="hud">
+      <span id="hud-level">STAGE 1/5</span>
+      <span id="hud-attempt">ATTEMPT 1</span>
+      <span id="hud-score">SCORE: 0</span>
+    </div>
+    <button id="pause-btn">⏸</button>
+  </header>
+
+  <div id="progress-container">
+    <div id="progress-track">
+      <div id="progress-fill"></div>
+    </div>
+    <div id="progress-text">0%</div>
+  </div>
+
+  <div id="game-wrapper">
+    <canvas id="gameCanvas" width="840" height="400"></canvas>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+      <div class="neon-title">NEON RUSH</div>
+      <p>Dash through 5 neon stages! Tap or hold anywhere on screen to jump over spikes and land on glowing blocks.</p>
+      <div class="stats-box">
+        <div style="color:#ffe600;">🏆 BEST SCORE: <span id="best-score-start">0</span></div>
+      </div>
+      <button class="neon-btn" id="start-btn">▶ PLAY DASH</button>
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="pause-screen" class="overlay hidden">
+      <div class="neon-title" style="color:#ffe600;">PAUSED</div>
+      <p>Catch your breath before the next spike jump!</p>
+      <button class="neon-btn" id="resume-btn">RESUME</button>
+    </div>
+
+    <!-- Victory Screen -->
+    <div id="victory-screen" class="overlay hidden">
+      <div class="neon-title" style="color:#39ff14;">100% COMPLETE!</div>
+      <p>You conquered all 5 Neon Rush Dash stages!</p>
+      <div class="stats-box">
+        <div style="color:#00f3ff;">FINAL SCORE: <span id="final-score">0</span></div>
+        <div style="color:#ffe600;">🏆 BEST SCORE: <span id="best-score-end">0</span></div>
+        <div style="color:#ff00ea;">TOTAL ATTEMPTS: <span id="total-attempts">1</span></div>
+      </div>
+      <button class="neon-btn" id="restart-btn">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button id="btn-jump">TAP OR HOLD TO JUMP ▲</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI Elements
+    const hudLevel = document.getElementById('hud-level');
+    const hudAttempt = document.getElementById('hud-attempt');
+    const hudScore = document.getElementById('hud-score');
+    const progressFill = document.getElementById('progress-fill');
+    const progressText = document.getElementById('progress-text');
+    const bestScoreStart = document.getElementById('best-score-start');
+    const bestScoreEnd = document.getElementById('best-score-end');
+    const finalScoreEl = document.getElementById('final-score');
+    const totalAttemptsEl = document.getElementById('total-attempts');
+
+    const startScreen = document.getElementById('start-screen');
+    const pauseScreen = document.getElementById('pause-screen');
+    const victoryScreen = document.getElementById('victory-screen');
+    const jumpBtn = document.getElementById('btn-jump');
+
+    // Game State
+    let gameState = 'START'; // START, PLAYING, PAUSED, CRASHING, VICTORY
+    let currentStage = 1;
+    const totalStages = 5;
+    let attempt = 1;
+    let score = 0;
+    let bestScore = parseInt(localStorage.getItem('neonRushDashBest')) || 0;
+    let jumpHeld = false;
+    let crashTimer = 0;
+    let screenShake = 0;
+    let bgGridX = 0;
+    let particles = [];
+    let trail = [];
+
+    bestScoreStart.textContent = bestScore;
+
+    const GROUND_Y = 330;
+
+    // Auto-Running Dash Cube
+    const player = {
+      x: 130,
+      y: GROUND_Y - 36,
+      size: 36,
+      vy: 0,
+      gravity: 0.78,
+      jumpForce: -13.6,
+      rotation: 0,
+      grounded: true,
+      alive: true
+    };
+
+    // 5 Geometry-Dash Style Stages
+    // Types: 'spike' (triangle), 'block' (landable cube platform), 'orb' (bonus star/coin), 'pad' (super bounce pad)
+    const stages = [
+      // Stage 1: Cyber Pulse (Cyan)
+      {
+        name: 'CYBER PULSE',
+        color: '#00f3ff',
+        accent: '#ff00ea',
+        speed: 6.4,
+        length: 3400,
+        objects: [
+          { type: 'spike', x: 550, y: GROUND_Y },
+          { type: 'orb', x: 565, y: GROUND_Y - 75 },
+          { type: 'spike', x: 920, y: GROUND_Y },
+          { type: 'spike', x: 956, y: GROUND_Y },
+          { type: 'block', x: 1300, y: GROUND_Y - 40, w: 120, h: 40 },
+          { type: 'orb', x: 1360, y: GROUND_Y - 85 },
+          { type: 'spike', x: 1680, y: GROUND_Y },
+          { type: 'block', x: 1980, y: GROUND_Y - 40, w: 90, h: 40 },
+{ type: 'block', x: 2160, y: GROUND_Y - 80, w: 110, h: 80 },
+{ type: 'orb', x: 2215, y: GROUND_Y - 125 },
+{ type: 'spike', x: 2560, y: GROUND_Y },
+{ type: 'spike', x: 2596, y: GROUND_Y },
+{ type: 'orb', x: 2950, y: GROUND_Y - 50 }
+]
+},
+// Stage 2: Neon Velocity (Neon Green)
+{
+name: 'NEON VELOCITY',
+color: '#39ff14',
+accent: '#00f3ff',
+speed: 7.1,
+length: 3900,
+objects: [
+{ type: 'spike', x: 520, y: GROUND_Y },
+{ type: 'spike', x: 556, y: GROUND_Y },
+{ type: 'pad', x: 860, y: GROUND_Y },
+{ type: 'orb', x: 960, y: GROUND_Y - 140 },
+{ type: 'block', x: 1060, y: GROUND_Y - 80, w: 140, h: 80 },
+{ type: 'spike', x: 1420, y: GROUND_Y },
+{ type: 'block', x: 1700, y: GROUND_Y - 45, w: 80, h: 45 },
+{ type: 'spike', x: 1840, y: GROUND_Y },
+{ type: 'block', x: 1960, y: GROUND_Y - 45, w: 80, h: 45 },
+{ type: 'orb', x: 2000, y: GROUND_Y - 90 },
+{ type: 'spike', x: 2350, y: GROUND_Y },
+{ type: 'spike', x: 2386, y: GROUND_Y },
+{ type: 'spike', x: 2422, y: GROUND_Y },
+{ type: 'block', x: 2780, y: GROUND_Y - 45, w: 100, h: 45 },
+{ type: 'block', x: 2980, y: GROUND_Y - 90, w: 100, h: 90 },
+{ type: 'block', x: 3180, y: GROUND_Y - 135, w: 120, h: 135 },
+{ type: 'orb', x: 3240, y: GROUND_Y - 180 }
+]
+},
+// Stage 3: Solar Flare (Electric Yellow)
+{
+name: 'SOLAR FLARE',
+color: '#ffe600',
+accent: '#ff5e00',
+speed: 7.6,
+length: 4300,
+objects: [
+{ type: 'block', x: 500, y: GROUND_Y - 45, w: 90, h: 45 },
+{ type: 'spike', x: 660, y: GROUND_Y },
+{ type: 'block', x: 780, y: GROUND_Y - 85, w: 110, h: 85 },
+{ type: 'orb', x: 835, y: GROUND_Y - 130 },
+{ type: 'spike', x: 1150, y: GROUND_Y },
+{ type: 'spike', x: 1186, y: GROUND_Y },
+{ type: 'pad', x: 1480, y: GROUND_Y },
+{ type: 'block', x: 1700, y: GROUND_Y - 120, w: 150, h: 30 },
+{ type: 'orb', x: 1775, y: GROUND_Y - 165 },
+{ type: 'spike', x: 2080, y: GROUND_Y },
+{ type: 'spike', x: 2116, y: GROUND_Y },
+{ type: 'spike', x: 2152, y: GROUND_Y },
+{ type: 'block', x: 2500, y: GROUND_Y - 50, w: 90, h: 50 },
+{ type: 'spike', x: 2670, y: GROUND_Y },
+{ type: 'block', x: 2800, y: GROUND_Y - 50, w: 90, h: 50 },
+{ type: 'pad', x: 3150, y: GROUND_Y },
+{ type: 'orb', x: 3300, y: GROUND_Y - 150 },
+{ type: 'spike', x: 3650, y: GROUND_Y },
+{ type: 'spike', x: 3686, y: GROUND_Y }
+]
+},
+// Stage 4: Hyperdrive (Neon Orange)
+{
+name: 'HYPERDRIVE',
+color: '#ff5e00',
+accent: '#ffe600',
+speed: 8.2,
+length: 4700,
+objects: [
+{ type: 'spike', x: 520, y: GROUND_Y },
+{ type: 'spike', x: 556, y: GROUND_Y },
+{ type: 'block', x: 840, y: GROUND_Y - 50, w: 80, h: 50 },
+{ type: 'block', x: 1030, y: GROUND_Y - 95, w: 80, h: 95 },
+{ type: 'block', x: 1220, y: GROUND_Y - 140, w: 100, h: 140 },
+{ type: 'orb', x: 1270, y: GROUND_Y - 185 },
+{ type: 'spike', x: 1620, y: GROUND_Y },
+{ type: 'spike', x: 1656, y: GROUND_Y },
+{ type: 'spike', x: 1692, y: GROUND_Y },
+{ type: 'pad', x: 2020, y: GROUND_Y },
+{ type: 'block', x: 2250, y: GROUND_Y - 110, w: 140, h: 30 },
+{ type: 'spike', x: 2305, y: GROUND_Y - 110 },
+{ type: 'orb', x: 2320, y: GROUND_Y - 175 },
+{ type: 'spike', x: 2720, y: GROUND_Y },
+{ type: 'spike', x: 2756, y: GROUND_Y },
+{ type: 'block', x: 3080, y: GROUND_Y - 50, w: 90, h: 50 },
+{ type: 'spike', x: 3250, y: GROUND_Y },
+{ type: 'block', x: 3390, y: GROUND_Y - 50, w: 90, h: 50 },
+{ type: 'spike', x: 3820, y: GROUND_Y },
+{ type: 'spike', x: 3856, y: GROUND_Y },
+{ type: 'spike', x: 3892, y: GROUND_Y }
+]
+},
+// Stage 5: Omega Core (Hot Magenta)
+{
+name: 'OMEGA CORE',
+color: '#ff00ea',
+accent: '#00f3ff',
+speed: 8.8,
+length: 5200,
+objects: [
+{ type: 'spike', x: 520, y: GROUND_Y },
+{ type: 'spike', x: 556, y: GROUND_Y },
+{ type: 'spike', x: 592, y: GROUND_Y },
+{ type: 'pad', x: 900, y: GROUND_Y },
+{ type: 'block', x: 1120, y: GROUND_Y - 115, w: 120, h: 30 },
+{ type: 'orb', x: 1180, y: GROUND_Y - 160 },
+{ type: 'block', x: 1380, y: GROUND_Y - 150, w: 120, h: 30 },
+{ type: 'orb', x: 1440, y: GROUND_Y - 195 },
+{ type: 'spike', x: 1840, y: GROUND_Y },
+{ type: 'spike', x: 1876, y: GROUND_Y },
+{ type: 'block', x: 2180, y: GROUND_Y - 50, w: 80, h: 50 },
+{ type: 'spike', x: 2350, y: GROUND_Y },
+{ type: 'block', x: 2490, y: GROUND_Y - 95, w: 80, h: 95 },
+{ type: 'spike', x: 2670, y: GROUND_Y },
+{ type: 'block', x: 2810, y: GROUND_Y - 50, w: 90, h: 50 },
+{ type: 'pad', x: 3200, y: GROUND_Y },
+{ type: 'orb', x: 3340, y: GROUND_Y - 150 },
+{ type: 'spike', x: 3680, y: GROUND_Y },
+{ type: 'spike', x: 3716, y: GROUND_Y },
+{ type: 'spike', x: 3752, y: GROUND_Y },
+{ type: 'block', x: 4120, y: GROUND_Y - 50, w: 100, h: 50 },
+{ type: 'block', x: 4340, y: GROUND_Y - 100, w: 120, h: 100 },
+{ type: 'orb', x: 4400, y: GROUND_Y - 150 },
+{ type: 'spike', x: 4720, y: GROUND_Y },
+{ type: 'spike', x: 4756, y: GROUND_Y }
+]
+}
+];
+
+let activeStage = null;
+let distanceTravelled = 0;
+
+function loadStage(stageNum, isRetry = false) {
+const template = stages[stageNum - 1];
+activeStage = {
+name: template.name,
+color: template.color,
+accent: template.accent,
+speed: template.speed,
+length: template.length,
+objects: template.objects.map(obj => ({ ...obj, collected: false }))
+};
+
+distanceTravelled = 0;
+player.x = 130;
+player.y = GROUND_Y - player.size;
+player.vy = 0;
+player.rotation = 0;
+player.grounded = true;
+player.alive = true;
+trail = [];
+
+if (isRetry) {
+attempt++;
+}
+
+updateHUD();
+}
+
+function updateHUD() {
+hudLevel.textContent = STAGE ${currentStage}/${totalStages};
+hudAttempt.textContent = ATTEMPT ${attempt};
+hudScore.textContent = SCORE: ${score};
+
+const pct = Math.min(100, Math.floor((distanceTravelled / activeStage.length) * 100));
+progressFill.style.width = ${pct}%;
+progressText.textContent = ${pct}%;
+}
+
+function saveBestScore() {
+if (score > bestScore) {
+bestScore = score;
+localStorage.setItem('neonRushDashBest', bestScore);
+}
+}
+
+function spawnExplosion(x, y, color, count = 24) {
+for (let i = 0; i < count; i++) {
+const angle = Math.random() * Math.PI * 2;
+const spd = 2 + Math.random() * 7;
+particles.push({
+x,
+y,
+vx: Math.cos(angle) * spd,
+vy: Math.sin(angle) * spd,
+size: 3 + Math.random() * 4,
+life: 25 + Math.random() * 18,
+color
+});
+}
+}
+
+function crashPlayer() {
+if (!player.alive) return;
+player.alive = false;
+gameState = 'CRASHING';
+crashTimer = 32;
+screenShake = 14;
+spawnExplosion(player.x + player.size / 2, player.y + player.size / 2, activeStage.color, 34);
+spawnExplosion(player.x + player.size / 2, player.y + player.size / 2, '#ff0055', 20);
+}
+
+function startNewRun() {
+currentStage = 1;
+attempt = 1;
+score = 0;
+particles = [];
+loadStage(currentStage, false);
+startScreen.classList.add('hidden');
+victoryScreen.classList.add('hidden');
+pauseScreen.classList.add('hidden');
+gameState = 'PLAYING';
 }
 
 function update() {
-  if(!running) return;
-
-  frame++;
-
-  player.vx = 0;
-
-  if(keys.left) player.vx = -player.speed;
-  if(keys.right) player.vx = player.speed;
-
-  player.x += player.vx;
-
-  if(keys.jump && player.grounded) {
-    player.vy = -12;
-    player.grounded = false;
-  }
-
-  player.vy += 0.55;
-  player.y += player.vy;
-
-  player.grounded = false;
-
-  for(const p of platforms) {
-    const horizontal =
-      player.x + player.w > p.x &&
-      player.x < p.x + p.w;
-
-    const falling =
-      player.vy >= 0 &&
-      player.y + player.h >= p.y &&
-      player.y + player.h - player.vy <= p.y;
-
-    if(horizontal && falling) {
-      player.y = p.y - player.h;
-      player.vy = 0;
-      player.grounded = true;
-    }
-  }
-
-  if(player.x < 0) player.x = 0;
-
-  if(player.y > H + 80) {
-    loseLife();
-    return;
-  }
-
-  // Collect coins
-  for(const coin of coins) {
-    if(coin.taken) continue;
-
-    const dx = player.x + player.w/2 - coin.x;
-    const dy = player.y + player.h/2 - coin.y;
-
-    if(Math.hypot(dx,dy) < 28) {
-      coin.taken = true;
-      score += 10;
-    }
-  }
-
-  // Move enemies
-  for(const enemy of enemies) {
-    enemy.x += enemy.speed * enemy.direction;
-
-    if(enemy.x > enemy.end || enemy.x < enemy.start) {
-      enemy.direction *= -1;
-    }
-
-    const hit =
-      player.x + player.w > enemy.x &&
-      player.x < enemy.x + enemy.w &&
-      player.y + player.h > enemy.y &&
-      player.y < enemy.y + enemy.h;
-
-    if(hit) {
-      loseLife();
-      return;
-    }
-  }
-
-  // Portal
-  if(player.x > 1750) {
-    nextLevel();
-    return;
-  }
-
-  camera = Math.max(0, Math.min(
-    player.x - 250,
-    worldWidth - W
-  ));
-
-  updateStats();
+// Update Particles always
+for (let i = particles.length - 1; i >= 0; i--) {
+const p = particles[i];
+p.x += p.vx;
+p.y += p.vy;
+p.vy += 0.25;
+p.life--;
+if (p.life <= 0) particles.splice(i, 1);
 }
 
-function drawBackground() {
-  const gradient = ctx.createLinearGradient(0,0,0,H);
+if (screenShake > 0) screenShake--;
 
-  gradient.addColorStop(0,"#101b40");
-  gradient.addColorStop(1,"#080e20");
+if (gameState === 'CRASHING') {
+crashTimer--;
+if (crashTimer <= 0) {
+loadStage(currentStage, true);
+gameState = 'PLAYING';
+}
+return;
+}
 
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0,0,W,H);
+if (gameState !== 'PLAYING') return;
 
-  // Stars
-  for(let i=0;i<75;i++) {
-    let x = (i * 137 - camera * 0.2) % W;
-    if(x < 0) x += W;
+const spd = activeStage.speed;
+distanceTravelled += spd;
+bgGridX = (bgGridX + spd * 0.45) % 50;
 
-    let y = (i * 79) % 300;
+// Auto-Jump while holding button/screen on ground
+if (jumpHeld && player.grounded) {
+player.vy = player.jumpForce;
+player.grounded = false;
+spawnExplosion(player.x + 8, player.y + player.size, activeStage.color, 6);
+}
 
-    ctx.fillStyle = "#8acaff";
-    ctx.fillRect(x,y,2,2);
-  }
+// Gravity & Vertical Movement
+player.vy += player.gravity;
+player.y += player.vy;
+
+// Cube Rotation in Air (Geometry Dash signature spin)
+if (!player.grounded) {
+player.rotation += 0.135;
+} else {
+// Snap cleanly to nearest 90 degrees when grounded
+const snap = Math.round(player.rotation / (Math.PI / 2)) * (Math.PI / 2);
+player.rotation += (snap - player.rotation) * 0.35;
+}
+
+// Ground Collision
+player.grounded = false;
+if (player.y + player.size >= GROUND_Y) {
+player.y = GROUND_Y - player.size;
+player.vy = 0;
+player.grounded = true;
+}
+
+// Trail Effect
+trail.push({ x: player.x, y: player.y, rot: player.rotation });
+if (trail.length > 9) trail.shift();
+
+// Move & Check Stage Objects
+for (const obj of activeStage.objects) {
+obj.x -= spd;
+
+if (obj.type === 'spike') {
+// Forgiving hitbox inside triangle
+const sx = obj.x + 9;
+const sy = obj.y - 24;
+const sw = 18;
+const sh = 24;
+
+if (
+player.x + player.size - 5 > sx &&
+player.x + 5 < sx + sw &&
+player.y + player.size - 4 > sy &&
+player.y + 5 < sy + sh
+) {
+crashPlayer();
+return;
+}
+} else if (obj.type === 'block') {
+const bx = obj.x;
+const by = obj.y;
+const bw = obj.w;
+const bh = obj.h;
+
+if (
+player.x + player.size > bx + 2 &&
+player.x < bx + bw - 2 &&
+player.y + player.size > by &&
+player.y < by + bh
+) {
+// Landing cleanly on top of block
+const prevBottom = player.y + player.size - player.vy;
+if (prevBottom <= by + 16 && player.vy >= 0) {
+player.y = by - player.size;
+player.vy = 0;
+player.grounded = true;
+} else {
+// Crashed into front wall of block
+crashPlayer();
+return;
+}
+}
+} else if (obj.type === 'pad') {
+// Super Bounce Pad
+if (
+player.x + player.size > obj.x &&
+player.x < obj.x + 36 &&
+player.y + player.size >= obj.y - 12 &&
+player.y <= obj.y
+) {
+player.vy = -17.5;
+player.grounded = false;
+spawnExplosion(obj.x + 18, obj.y, '#ffe600', 14);
+}
+} else if (obj.type === 'orb' && !obj.collected) {
+const dx = (player.x + player.size / 2) - obj.x;
+const dy = (player.y + player.size / 2) - obj.y;
+if (Math.hypot(dx, dy) < 30) {
+obj.collected = true;
+score += 100;
+saveBestScore();
+spawnExplosion(obj.x, obj.y, '#ffe600', 14);
+}
+}
+}
+
+// Check Stage Finish Portal
+if (distanceTravelled >= activeStage.length) {
+score += 300;
+saveBestScore();
+spawnExplosion(player.x + 20, player.y + 18, '#39ff14', 30);
+
+if (currentStage < totalStages) {
+currentStage++;
+loadStage(currentStage, false);
+} else {
+gameState = 'VICTORY';
+finalScoreEl.textContent = score;
+bestScoreEnd.textContent = bestScore;
+totalAttemptsEl.textContent = attempt;
+victoryScreen.classList.remove('hidden');
+}
+}
+
+updateHUD();
 }
 
 function draw() {
-  drawBackground();
-
-  ctx.save();
-  ctx.translate(-camera,0);
-
-  // Platforms
-  for(const p of platforms) {
-    ctx.fillStyle = "#193a67";
-    ctx.fillRect(p.x,p.y,p.w,p.h);
-
-    ctx.fillStyle = "#36baff";
-    ctx.fillRect(p.x,p.y,p.w,5);
-  }
-
-  // Coins
-  for(const coin of coins) {
-    if(coin.taken) continue;
-
-    ctx.beginPath();
-    ctx.arc(coin.x,coin.y,10,0,Math.PI*2);
-    ctx.fillStyle = "#ffd84b";
-    ctx.shadowColor = "#ffbd36";
-    ctx.shadowBlur = 15;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-  }
-
-  // Enemies
-  for(const enemy of enemies) {
-    ctx.fillStyle = "#ff456d";
-    ctx.shadowColor = "#ff2358";
-    ctx.shadowBlur = 12;
-
-    ctx.fillRect(
-      enemy.x,enemy.y,enemy.w,enemy.h
-    );
-
-    ctx.shadowBlur = 0;
-
-    ctx.fillStyle = "white";
-    ctx.fillRect(enemy.x+7,enemy.y+8,6,6);
-    ctx.fillRect(enemy.x+22,enemy.y+8,6,6);
-  }
-
-  // Portal
-  ctx.shadowColor = "#9b5cff";
-  ctx.shadowBlur = 25;
-  ctx.fillStyle = "#a45cff";
-  ctx.fillRect(1770,350,18,90);
-  ctx.shadowBlur = 0;
-
-  ctx.fillStyle = "#d5b5ff";
-  ctx.font = "bold 17px Arial";
-  ctx.fillText("EXIT",1740,335);
-
-  // Player
-  ctx.shadowColor = "#39dfff";
-  ctx.shadowBlur = 18;
-
-  ctx.fillStyle = "#38caff";
-  ctx.fillRect(
-    player.x,player.y,player.w,player.h
-  );
-
-  ctx.shadowBlur = 0;
-
-  ctx.fillStyle = "white";
-  ctx.fillRect(player.x+7,player.y+9,6,6);
-  ctx.fillRect(player.x+22,player.y+9,6,6);
-
-  ctx.restore();
-
-  if(!running && !finished) {
-    ctx.fillStyle = "rgba(0,0,0,0.55)";
-    ctx.fillRect(0,0,W,H);
-
-    ctx.fillStyle = "white";
-    ctx.textAlign = "center";
-    ctx.font = "bold 35px Arial";
-    ctx.fillText("NEON RUSH",W/2,210);
-
-    ctx.font = "20px Arial";
-    ctx.fillText("Press START to begin",W/2,255);
-
-    ctx.textAlign = "left";
-  }
-
-  if(finished) {
-    ctx.fillStyle = "rgba(0,0,0,0.55)";
-    ctx.fillRect(0,0,W,H);
-
-    ctx.fillStyle = "white";
-    ctx.textAlign = "center";
-    ctx.font = "bold 32px Arial";
-
-    ctx.fillText(
-      lives > 0 ? "YOU WIN!" : "GAME OVER",
-      W/2,225
-    );
-
-    ctx.font = "19px Arial";
-    ctx.fillText("Press START to play again",W/2,270);
-
-    ctx.textAlign = "left";
-  }
+ctx.save();
+if (screenShake > 0) {
+const dx = (Math.random() - 0.5) * screenShake;
+const dy = (Math.random() - 0.5) * screenShake;
+ctx.translate(dx, dy);
 }
 
-function loop() {
-  if(!running) {
-    draw();
-    return;
-  }
+ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  update();
-  draw();
+const themeColor = activeStage ? activeStage.color : '#00f3ff';
+const accentColor = activeStage ? activeStage.accent : '#ff00ea';
 
-  if(running) requestAnimationFrame(loop);
+// Scrolling Neon Perspective Grid
+ctx.strokeStyle = 'rgba(0, 243, 255, 0.08)';
+ctx.lineWidth = 1;
+for (let x = -bgGridX; x < canvas.width; x += 50) {
+ctx.beginPath();
+ctx.moveTo(x, 0);
+ctx.lineTo(x, GROUND_Y);
+ctx.stroke();
+}
+for (let y = 30; y < GROUND_Y; y += 50) {
+ctx.beginPath();
+ctx.moveTo(0, y);
+ctx.lineTo(canvas.width, y);
+ctx.stroke();
 }
 
-// Keyboard controls
-document.addEventListener("keydown", e => {
-  if(["ArrowLeft","ArrowRight","ArrowUp"," "].includes(e.key)) {
-    e.preventDefault();
-  }
+// Neon Floor & Glow Line
 
-  if(e.key === "ArrowLeft" || e.key === "a")
-    keys.left = true;
-
-  if(e.key === "ArrowRight" || e.key === "d")
-    keys.right = true;
-
-  if(e.key === "ArrowUp" || e.key === " " || e.key === "w")
-    keys.jump = true;
-});
-
-document.addEventListener("keyup", e => {
-  if(e.key === "ArrowLeft" || e.key === "a")
-    keys.left = false;
-
-  if(e.key === "ArrowRight" || e.key === "d")
-    keys.right = false;
-
-  if(e.key === "ArrowUp" || e.key === " " || e.key === "w")
-    keys.jump = false;
-});
-
-// Mobile controls
-function bindButton(id,key) {
-  const button = document.getElementById(id);
-
-  button.addEventListener("pointerdown", e => {
-    e.preventDefault();
-    keys[key] = true;
-  });
-
-  ["pointerup","pointerleave","pointercancel"].forEach(event => {
-    button.addEventListener(event, () => {
-      keys[key] = false;
-    });
-  });
-}
-
-bindButton("left","left");
-bindButton("right","right");
-bindButton("jump","jump");
-
-updateStats();
-draw();
-
-</script>
-</body>
-</html>
